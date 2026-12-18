@@ -23,6 +23,7 @@ export default function ResourceForm({ resource, onSave, onClose }) {
     if (!form.title.trim()) return alert('제목을 입력해 주세요.')
     onSave({
       id: resource?.id ?? 'r' + Date.now(),
+      createdAt: resource?.createdAt ?? Date.now(), // 정렬용 (새 글일 때만 현재 시각)
       title: form.title.trim(),
       summary: form.summary.trim(),
       // "교육공학, AI" 처럼 쉼표로 쓴 글자를 태그 목록으로 변환

@@ -1,0 +1,25 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 관리자 판별: 구글 로그인 이메일이 관리자 이메일과 같고, 이메일 인증이 된 계정
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'eaststar8@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // 연구 자료: 누구나 읽기, 관리자만 쓰기
+    match /research_items/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 아이디어·초고: 공개 글은 누구나, 비공개 글은 관리자만 읽기 / 쓰기는 관리자만
+    match /ideas/{docId} {
+      allow read: if resource.data.isPublic == true || isAdmin();
+      allow write: if isAdmin();
+    }
+  }
+}

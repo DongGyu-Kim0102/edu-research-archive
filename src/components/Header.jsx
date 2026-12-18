@@ -1,7 +1,7 @@
-import { BookOpen, GraduationCap, Lightbulb, ShieldCheck } from 'lucide-react'
+import { BookOpen, GraduationCap, Lightbulb, LogIn, LogOut, ShieldCheck } from 'lucide-react'
 
-// 상단 헤더: 사이트 제목 + 메뉴 탭 + 관리자 모드 토글 버튼
-export default function Header({ activeTab, onChangeTab, isAdmin, onToggleAdmin }) {
+// 상단 헤더: 사이트 제목 + 메뉴 탭 + 로그인/관리자 배지
+export default function Header({ activeTab, onChangeTab, user, isAdmin, authReady, onLogin, onLogout }) {
   // 탭 버튼 한 개의 모양을 정하는 함수
   const tabClass = (name) =>
     `flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium transition ${
@@ -28,19 +28,36 @@ export default function Header({ activeTab, onChangeTab, isAdmin, onToggleAdmin 
             <Lightbulb className="h-4 w-4" /> 아이디어·초고
           </button>
 
-          {/* 관리자 모드 체험 토글 버튼 (오른쪽 끝) */}
-          <button
-            onClick={onToggleAdmin}
-            aria-pressed={isAdmin}
-            className={`ml-auto flex items-center gap-1.5 rounded-md border px-4 py-2 text-sm font-medium transition ${
-              isAdmin
-                ? 'border-amber-500 bg-amber-100 text-amber-900'
-                : 'border-stone-300 text-stone-600 hover:bg-stone-100'
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            관리자 모드 체험 {isAdmin ? 'ON' : 'OFF'}
-          </button>
+          {/* 오른쪽 끝: 로그인 상태에 따라 다른 모습 */}
+          <div className="ml-auto flex items-center gap-2">
+            {isAdmin && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                <ShieldCheck className="h-3.5 w-3.5" /> 관리자
+              </span>
+            )}
+            {user && (
+              <span className="hidden text-xs text-stone-500 sm:inline">
+                {user.email}
+                {!isAdmin && ' (열람 전용)'}
+              </span>
+            )}
+            {authReady &&
+              (user ? (
+                <button
+                  onClick={onLogout}
+                  className="flex items-center gap-1.5 rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-600 hover:bg-stone-100"
+                >
+                  <LogOut className="h-4 w-4" /> 로그아웃
+                </button>
+              ) : (
+                <button
+                  onClick={onLogin}
+                  className="flex items-center gap-1.5 rounded-md border border-[#1e3a5f] px-3 py-2 text-sm font-medium text-[#1e3a5f] hover:bg-blue-50"
+                >
+                  <LogIn className="h-4 w-4" /> Google 로그인
+                </button>
+              ))}
+          </div>
         </nav>
       </div>
     </header>

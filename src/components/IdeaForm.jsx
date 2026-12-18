@@ -9,6 +9,7 @@ export default function IdeaForm({ idea, onSave, onClose }) {
     content: idea?.content ?? '',
     category: idea?.category ?? ideaCategories[0],
     status: idea?.status ?? 'idea',
+    isPublic: idea?.isPublic ?? false, // 공개 여부 (기본: 비공개)
   })
 
   const change = (field) => (e) => setForm({ ...form, [field]: e.target.value })
@@ -18,6 +19,7 @@ export default function IdeaForm({ idea, onSave, onClose }) {
     if (!form.title.trim()) return alert('제목을 입력해 주세요.')
     onSave({
       id: idea?.id ?? 'i' + Date.now(),
+      createdAt: idea?.createdAt ?? Date.now(), // 정렬용
       ...form,
       title: form.title.trim(),
       updatedAt: new Date().toISOString().slice(0, 10), // 오늘 날짜 (YYYY-MM-DD)
@@ -67,6 +69,15 @@ export default function IdeaForm({ idea, onSave, onClose }) {
         <label className="block text-sm">
           내용 (초고·메모)
           <textarea rows={7} className={inputClass} value={form.content} onChange={change('content')} />
+        </label>
+
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.isPublic}
+            onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
+          />
+          방문자에게 공개하기 (체크하지 않으면 관리자만 볼 수 있어요)
         </label>
 
         <div className="flex justify-end gap-2 pt-2">

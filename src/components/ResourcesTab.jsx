@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { DatabaseZap, Plus, Search } from 'lucide-react'
 import ResourceCard from './ResourceCard.jsx'
 import ResourceForm from './ResourceForm.jsx'
 
 // "연구 자료" 탭: 검색 + 태그 필터 + 카드 목록
-export default function ResourcesTab({ resources, setResources, isAdmin }) {
+// 저장/삭제는 App.jsx 가 Firestore 에 대신 해 줍니다 (onSave, onDelete)
+export default function ResourcesTab({ resources, loading, isAdmin, onSave, onDelete, onImportSamples }) {
   const [query, setQuery] = useState('') // 검색어
   const [activeTag, setActiveTag] = useState('') // 선택된 태그 ('' = 전체)
   // 팝업 상태: null(닫힘) | {} (새로 추가) | 자료 객체 (수정)
@@ -28,16 +29,13 @@ export default function ResourcesTab({ resources, setResources, isAdmin }) {
     setActiveTag((prev) => (prev === tag ? '' : tag)) // 같은 태그를 다시 누르면 해제
   }
 
-  function handleSave(item) {
-    const exists = resources.some((r) => r.id === item.id)
-    setResources(exists ? resources.map((r) => (r.id === item.id ? item : r)) : [item, ...resources])
-    setEditing(null)
+  async function handleSave(item) {
+    const ok = await onSave(item)
+    if (ok) setEditing(null) // 저장 성공했을 때만 팝업 닫기
   }
 
   function handleDelete(id) {
-    if (window.confirm('이 자료를 삭제할까요?')) {
-      setResources(resources.filter((r) => r.id !== id))
-    }
+    if (window.confirm('이 자료를 삭제할까요?')) onDelete(id)
   }
 
   return (
@@ -87,7 +85,21 @@ export default function ResourcesTab({ resources, setResources, isAdmin }) {
 
       <p className="mt-4 text-sm text-stone-500">총 {filtered.length}건</p>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <p className="mt-10 text-center text-stone-500">불러오는 중입니다…</p>
+      ) : resources.length === 0 ? (
+        <div className="mt-10 text-center text-stone-500">
+          <p>아직 등록된 연구 자료가 없습니다.</p>
+          {isAdmin && (
+            <button
+              onClick={onImportSamples}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#1e3a5f] px-4 py-2 text-sm font-medium text-[#1e3a5f] hover:bg-blue-50"
+            >
+              <DatabaseZap className="h-4 w-4" /> 샘플 데이터 한 번에 가져오기
+            </button>
+          )}
+        </div>
+      ) : filtered.length === 0 ? (
         <p className="mt-10 text-center text-stone-500">조건에 맞는 자료가 없습니다.</p>
       ) : (
         <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
