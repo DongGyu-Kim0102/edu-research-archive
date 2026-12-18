@@ -1,22 +1,108 @@
 rules_version = '2';
 
+// ─────────────────────────────────────────────────────────────
+// 연구실 웹앱 Firestore 보안 규칙
+//  - 공개 홈페이지: research_items, ideas
+//  - 연구실 워크스페이스(비공개): projects, tasks, meetings, materials, papers, aiReports
+//  - 사용자/권한: users      - AI 사용량(서버만 기록): aiUsage
+// 규칙을 바꾸면 shared/access.js 도 같은 기준으로 맞춰 주세요.
+// 배포: npx firebase deploy --only firestore:rules
+// ─────────────────────────────────────────────────────────────
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 관리자 판별: 구글 로그인 이메일이 관리자 이메일과 같고, 이메일 인증이 된 계정
-    function isAdmin() {
-      return request.auth != null
+    // ── 공통 함수 ──
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(profilePath()); }
+    function role() { return hasProfile() ? get(profilePath()).data.role : 'none'; }
+
+    // 최초 관리자(부트스트랩): 이 이메일은 users 문서 없이도 관리자입니다.
+    function isBootstrapAdmin() {
+      return signedIn()
         && request.auth.token.email == 'eaststar8@gmail.com'
         && request.auth.token.email_verified == true;
     }
+    function isAdmin()  { return isBootstrapAdmin() || role() == 'admin'; }
+    function isMember() { return isAdmin() || role() == 'member'; }
+    function isActive() { return isAdmin() || role() in ['member', 'guest']; }
 
-    // 연구 자료: 누구나 읽기, 관리자만 쓰기
+    // ── 워크스페이스 문서 권한 ──
+    // visibility: 'lab'(연구실 공개) | 'restricted'(참여자 전용)
+    // accessIds : 열람 가능한 사용자 uid 목록
+    function canRead(d) {
+      return isAdmin()
+        || (isMember() && d.visibility == 'lab')
+        || (isActive() && uid() in d.accessIds);
+    }
+    function canEdit(d) {
+      return isAdmin()
+        || (isActive() && (d.createdBy == uid() || uid() in d.accessIds))
+        || (isMember() && d.visibility == 'lab');
+    }
+    function canManageAccess(d) {
+      return isAdmin() || d.createdBy == uid() || (isMember() && uid() in d.accessIds);
+    }
+    function validShape(d) {
+      return d.visibility in ['lab', 'restricted']
+        && d.accessIds is list
+        && d.accessIds.size() <= 200
+        && d.createdBy is string;
+    }
+
+    match /{col}/{docId} {
+      // 아래 6개 컬렉션에만 적용됩니다.
+      function isWorkspace() { return col in ['projects', 'tasks', 'meetings', 'materials', 'papers', 'aiReports']; }
+
+      allow read: if isWorkspace() && canRead(resource.data);
+
+      allow create: if isWorkspace()
+        && validShape(request.resource.data)
+        && request.resource.data.createdBy == uid()
+        && uid() in request.resource.data.accessIds
+        // 외부 협력자는 '참여자 전용' 문서만 만들 수 있습니다. AI 보고서는 서버만 만듭니다.
+        && (isMember() || (isActive() && request.resource.data.visibility == 'restricted'))
+        && col != 'aiReports';
+
+      allow update: if isWorkspace()
+        && canEdit(resource.data)
+        && validShape(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['visibility', 'accessIds'])
+            || canManageAccess(resource.data))
+        && col != 'aiReports';
+
+      allow delete: if isWorkspace()
+        && (isAdmin() || (isActive() && resource.data.createdBy == uid()));
+    }
+
+    // ── 사용자 프로필과 역할 ──
+    match /users/{userId} {
+      // 본인 문서는 항상, 다른 사람 문서는 승인된 사용자만 (이름 표시용)
+      allow read: if signedIn() && (uid() == userId || isActive());
+      // 처음 로그인하면 본인 문서를 '승인 대기' 상태로만 만들 수 있습니다.
+      allow create: if signedIn() && uid() == userId
+        && (request.resource.data.role == 'pending' || isBootstrapAdmin())
+        && request.resource.data.email == request.auth.token.email;
+      // 역할 변경은 관리자만. 본인은 이름·소속 등만 수정 가능.
+      allow update: if isAdmin()
+        || (uid() == userId && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['displayName', 'position', 'affiliation', 'researchInterests', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    // ── AI 사용량: 서버(관리자 SDK)만 기록, 관리자만 열람 ──
+    match /aiUsage/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ── 공개 홈페이지 (기존 기능 유지) ──
     match /research_items/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    // 아이디어·초고: 공개 글은 누구나, 비공개 글은 관리자만 읽기 / 쓰기는 관리자만
     match /ideas/{docId} {
       allow read: if resource.data.isPublic == true || isAdmin();
       allow write: if isAdmin();

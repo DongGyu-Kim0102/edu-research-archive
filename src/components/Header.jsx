@@ -1,7 +1,9 @@
-import { BookOpen, GraduationCap, Lightbulb, LogIn, LogOut, ShieldCheck } from 'lucide-react'
+import { BookOpen, FlaskConical, GraduationCap, Lightbulb, LogIn, LogOut, ShieldCheck } from 'lucide-react'
+import { LAB_NAME } from '../config.js'
+import { ROLES } from '../../shared/access.js'
 
 // 상단 헤더: 사이트 제목 + 메뉴 탭 + 로그인/관리자 배지
-export default function Header({ activeTab, onChangeTab, user, isAdmin, authReady, onLogin, onLogout }) {
+export default function Header({ activeTab, onChangeTab, user, profile, isAdmin, authReady, onLogin, onLogout }) {
   // 탭 버튼 한 개의 모양을 정하는 함수
   const tabClass = (name) =>
     `flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium transition ${
@@ -16,7 +18,7 @@ export default function Header({ activeTab, onChangeTab, user, isAdmin, authRead
         <div className="flex items-center gap-3">
           <GraduationCap className="h-8 w-8 text-[#1e3a5f]" />
           <h1 className="font-serif text-xl font-bold text-[#1e3a5f] sm:text-2xl">
-            교육학 연구 아카이브 &amp; 아이디어 랩
+            {LAB_NAME}
           </h1>
         </div>
 
@@ -26,6 +28,9 @@ export default function Header({ activeTab, onChangeTab, user, isAdmin, authRead
           </button>
           <button className={tabClass('ideas')} onClick={() => onChangeTab('ideas')}>
             <Lightbulb className="h-4 w-4" /> 아이디어·초고
+          </button>
+          <button className={tabClass('ws')} onClick={() => onChangeTab('ws')}>
+            <FlaskConical className="h-4 w-4" /> 연구실 워크스페이스
           </button>
 
           {/* 오른쪽 끝: 로그인 상태에 따라 다른 모습 */}
@@ -38,7 +43,7 @@ export default function Header({ activeTab, onChangeTab, user, isAdmin, authRead
             {user && (
               <span className="hidden text-xs text-stone-500 sm:inline">
                 {user.email}
-                {!isAdmin && ' (열람 전용)'}
+                {!isAdmin && profile?.role && ` (${ROLES[profile.role]})`}
               </span>
             )}
             {authReady &&

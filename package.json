@@ -6,17 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-lab-rules \"node --test tests/firestore.rules.test.js\"",
+    "test:server": "node --test tests/server.test.js",
+    "test": "npm run test:server && npm run test:rules",
+    "deploy:rules": "firebase deploy --only firestore:rules",
+    "dev:emu": "firebase emulators:exec --only auth,firestore --project demo-lab --ui \"node scripts/seed-emulator.js && vite --mode emulator\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "firebase-tools": "^16.0.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4"
   }
