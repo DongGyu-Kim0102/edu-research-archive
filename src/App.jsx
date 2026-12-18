@@ -21,6 +21,7 @@ import Workspace from './workspace/Workspace.jsx'
 import { useProfile } from './workspace/useProfile.js'
 import { sampleResources, sampleIdeas } from './data/sampleData.js'
 import { LAB_NAME } from './config.js'
+import { withEulReul } from './workspace/ui.jsx'
 
 // Firestore 컬렉션(폴더) 이름
 const RESOURCES = 'research_items'
@@ -143,7 +144,7 @@ export default function App() {
     try {
       const { id, ...data } = item
       await setDoc(doc(db, collectionName, id), data)
-      notify(`${label}을(를) 저장했습니다.`)
+      notify(`${withEulReul(label)} 저장했습니다.`)
       return true
     } catch (error) {
       notify(friendlyError(error), 'error')
@@ -154,7 +155,7 @@ export default function App() {
   async function deleteItem(collectionName, id, label) {
     try {
       await deleteDoc(doc(db, collectionName, id))
-      notify(`${label}을(를) 삭제했습니다.`)
+      notify(`${withEulReul(label)} 삭제했습니다.`)
     } catch (error) {
       notify(friendlyError(error), 'error')
     }
@@ -227,6 +228,8 @@ export default function App() {
         ) : (
           <IdeasTab
             ideas={ideas}
+            resources={resources}
+            notify={notify}
             loading={loading}
             isAdmin={isAdmin}
             onSave={(item) => saveItem(IDEAS, item, '글')}

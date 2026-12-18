@@ -15,6 +15,7 @@
 
 ## 반드시 지킬 것
 - 비밀 값(API 키, 서비스 계정)은 서버 환경 변수에만. `VITE_` 접두사 금지, 코드·문서에 실제 값 금지.
+  예외: 공개 홈페이지의 Gemini 초고 생성(`src/utils/gemini.js`)은 사용자 결정에 따라 서버 없이 브라우저에서 호출하며, 키는 관리자 브라우저의 `localStorage('gemini_api_key')` 에만 둔다. 이 키를 코드·.env·Firestore 에 넣지 말 것.
 - 관리자 SDK 는 규칙을 우회하므로 서버에서 문서를 AI 에 넘기기 전 `canRead()` 로 반드시 거를 것.
 - AI 보고서 공개 범위는 사용된 자료 중 가장 엄격한 범위를 따름 (`reportAccess`).
 - 권한 관련 변경 시: `shared/access.js` ↔ `firestore.rules` 함께 수정 + 규칙 테스트 추가.

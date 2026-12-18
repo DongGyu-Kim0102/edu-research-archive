@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DatabaseZap, Eye, EyeOff, Plus, Pencil, Trash2 } from 'lucide-react'
 import IdeaForm from './IdeaForm.jsx'
+import AIDraftPanel from './AIDraftPanel.jsx'
 import { statusLabels } from '../data/sampleData.js'
 
 // 상태별 배지 색상
@@ -13,7 +14,7 @@ const statusStyle = {
 // "아이디어·초고" 탭
 // - 방문자: 공개된 글만 열람
 // - 관리자: 작성, 수정, 삭제, 상태 변경, 공개/비공개 설정
-export default function IdeasTab({ ideas, loading, isAdmin, onSave, onDelete, onImportSamples }) {
+export default function IdeasTab({ ideas, resources = [], loading, isAdmin, onSave, onDelete, onImportSamples, notify }) {
   const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'idea' | 'writing' | 'done'
   const [editing, setEditing] = useState(null) // null | {} (새 글) | 글 객체 (수정)
 
@@ -63,6 +64,9 @@ export default function IdeasTab({ ideas, loading, isAdmin, onSave, onDelete, on
         )}
       </div>
 
+      {/* 관리자에게만 보이는 AI 초고 생성 영역 */}
+      {isAdmin && <AIDraftPanel resources={resources} onSave={onSave} notify={notify} />}
+
       {loading ? (
         <p className="mt-10 text-center text-stone-500">불러오는 중입니다…</p>
       ) : ideas.length === 0 ? (
@@ -97,6 +101,12 @@ export default function IdeasTab({ ideas, loading, isAdmin, onSave, onDelete, on
               </div>
               <h3 className="mt-2 font-serif text-lg font-semibold leading-snug text-[#1e3a5f]">{idea.title}</h3>
               <p className="mt-2 flex-1 whitespace-pre-line text-sm leading-relaxed text-stone-600">{idea.content}</p>
+              {idea.tags?.length > 0 && (
+                <p className="mt-3 text-xs text-stone-500">
+                  {idea.tags.map((t) => `#${t}`).join(' ')}
+                  {isAdmin && idea.source === 'gemini' && <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-violet-800">AI 초고</span>}
+                </p>
+              )}
 
               <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3">
                 {isAdmin ? (

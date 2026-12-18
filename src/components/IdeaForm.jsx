@@ -18,6 +18,7 @@ export default function IdeaForm({ idea, onSave, onClose }) {
     e.preventDefault()
     if (!form.title.trim()) return alert('제목을 입력해 주세요.')
     onSave({
+      ...(idea ?? {}), // 태그·AI 출처 등 이 양식에 없는 값은 그대로 유지
       id: idea?.id ?? 'i' + Date.now(),
       createdAt: idea?.createdAt ?? Date.now(), // 정렬용
       ...form,
